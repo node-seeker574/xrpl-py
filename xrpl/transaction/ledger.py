@@ -1,15 +1,16 @@
 """High-level methods that fetch transaction information from the XRP Ledger."""
 
-from typing import Any, Dict, Optional, cast
+import asyncio
+from typing import Optional
 
-from xrpl.clients import Client, XRPLRequestFailureException
-from xrpl.models.requests import Tx
+from xrpl.asyncio.transaction import ledger
+from xrpl.clients.sync_client import SyncClient
 from xrpl.models.response import Response
 
 
 def get_transaction_from_hash(
     tx_hash: str,
-    client: Client,
+    client: SyncClient,
     binary: bool = False,
     min_ledger: Optional[int] = None,
     max_ledger: Optional[int] = None,
@@ -38,15 +39,12 @@ def get_transaction_from_hash(
     Raises:
         XRPLRequestFailureException: if the transaction fails.
     """
-    response = client.request(
-        Tx(
-            transaction=tx_hash,
-            binary=binary,
-            max_ledger=max_ledger,
-            min_ledger=min_ledger,
+    return asyncio.run(
+        ledger.get_transaction_from_hash(
+            tx_hash,
+            client,
+            binary,
+            min_ledger,
+            max_ledger,
         )
     )
-    if not response.is_successful():
-        result = cast(Dict[str, Any], response.result)
-        raise XRPLRequestFailureException(result)
-    return response
